@@ -123,7 +123,11 @@ public class MainActivity extends Activity {
             super.onDraw(c);
             final float w = getWidth(), h = getHeight();
             if (w < 10 || h < 10) return;
+            int visibleCount = 0;
+            List<RectF> placedLabels = new ArrayList<>();
             for (Box b : boxes) {
+                if (b.sx < 0 || b.sx >= w || b.sy < 0 || b.sy >= h) continue;
+                visibleCount++;
                 float shownH = Math.max(b.bh * 4f, 64f * density);
                 float shownW = Math.max(b.bw * 4f, shownH * 0.46f);
                 RectF box = new RectF(b.sx - shownW / 2f, b.sy - shownH / 2f, b.sx + shownW / 2f, b.sy + shownH / 2f);
@@ -142,16 +146,29 @@ public class MainActivity extends Activity {
                 String label = "LIVE  #" + b.id + "   " + String.format("%.1fm", b.dist) + "   HP " + b.hp;
                 p.setStyle(Paint.Style.FILL); p.setTextSize(18f * density);
                 float tw = p.measureText(label);
-                // readable dark backing behind label
-                c.drawRoundRect(new RectF(box.centerX() - tw / 2f - 6 * density, barY - 31 * density, box.centerX() + tw / 2f + 6 * density, barY - 7 * density), 4 * density, 4 * density, pBack());
-                text(c, label, box.centerX() - tw / 2f, barY - 10 * density, 18f, Color.WHITE);
+                // readable dark backing; stack overlapping labels upward to avoid collisions
+                float labelH = 28f * density;
+                float top = barY - labelH - 3f * density;
+                RectF labelRect = new RectF(box.centerX() - tw / 2f - 6 * density, top,
+                        box.centerX() + tw / 2f + 6 * density, top + labelH);
+                int guard = 0;
+                while (guard++ < 8) {
+                    boolean clash = false;
+                    for (RectF other : placedLabels) if (RectF.intersects(labelRect, other)) { clash = true; break; }
+                    if (!clash) break;
+                    labelRect.offset(0, -labelH - 2f * density);
+                }
+                placedLabels.add(new RectF(labelRect));
+                p.setStyle(Paint.Style.FILL); p.setColor(Color.argb(185, 8, 16, 20));
+                c.drawRoundRect(labelRect, 4 * density, 4 * density, p);
+                text(c, label, box.centerX() - tw / 2f, labelRect.top + 19f * density, 18f, Color.WHITE);
             }
             float pad = 22f * density;
             p.setStyle(Paint.Style.FILL); p.setColor(Color.argb(180, 8, 12, 20));
             c.drawRoundRect(new RectF(pad, pad, w - pad, pad + 96f * density), 14f * density, 14f * density, p);
             text(c, "CAIHONG ESP LAB  /  " + state, pad * 2, pad + 30f * density, 23f, boxes.isEmpty() ? Color.rgb(255, 205, 100) : Color.rgb(58, 255, 150));
             text(c, "Synthetic memory lab only  |  boxes enlarged 4x for visibility  |  no game read / no input injection", pad * 2, pad + 54f * density, 16f, Color.rgb(215, 225, 235));
-            text(c, "Frame " + frame + "  |  targets=" + boxes.size() + "  |  feed=" + feed.getAbsolutePath(), pad * 2, pad + 78f * density, 15f, Color.rgb(160, 180, 200));
+            text(c, "Frame " + frame + "  |  visible=" + visibleCount + "/" + boxes.size() + "  |  feed=" + feed.getAbsolutePath(), pad * 2, pad + 78f * density, 15f, Color.rgb(160, 180, 200));
         }
 
         private Paint pBack() { p.setColor(Color.argb(180, 8, 16, 20)); return p; }
