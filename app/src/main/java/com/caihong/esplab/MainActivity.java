@@ -112,7 +112,7 @@ public class MainActivity extends Activity {
                     state = parsed.isEmpty() ? "FEED LIVE / NO TARGETS IN VIEW" : "LIVE READ-ONLY MEMORY FEED";
                 } else if (SystemClock.uptimeMillis() - lastFresh > 1500) state = "WAITING FOR LIVE DATA";
                 else if (lastFresh == 0) state = "WAITING FOR LIVE DATA";
-            } catch (Exception e) { state = "FEED PARSE WAIT"; }
+            } catch (Exception e) { state = "FEED WAIT " + e.getClass().getSimpleName() + ": " + e.getMessage(); }
         }
 
         private void text(Canvas c, String s, float x, float y, float px, int color) {
@@ -167,7 +167,7 @@ public class MainActivity extends Activity {
             p.setStyle(Paint.Style.FILL); p.setColor(Color.argb(180, 8, 12, 20));
             c.drawRoundRect(new RectF(pad, pad, w - pad, pad + 96f * density), 14f * density, 14f * density, p);
             text(c, "CAIHONG ESP LAB  /  " + state, pad * 2, pad + 30f * density, 23f, boxes.isEmpty() ? Color.rgb(255, 205, 100) : Color.rgb(58, 255, 150));
-            text(c, "Synthetic memory lab only  |  boxes enlarged 4x for visibility  |  no game read / no input injection", pad * 2, pad + 54f * density, 16f, Color.rgb(215, 225, 235));
+            text(c, "LIVE READ-ONLY MEMORY FEED  |  no game writes / no input injection", pad * 2, pad + 54f * density, 16f, Color.rgb(215, 225, 235));
             text(c, "Frame " + frame + "  |  visible=" + visibleCount + "/" + boxes.size() + "  |  feed=" + feed.getAbsolutePath(), pad * 2, pad + 78f * density, 15f, Color.rgb(160, 180, 200));
         }
 
