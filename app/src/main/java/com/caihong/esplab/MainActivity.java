@@ -109,7 +109,7 @@ public class MainActivity extends Activity {
                 }
                 if (latestTick >= 0) {
                     frame = latestTick; boxes = parsed; lastFresh = SystemClock.uptimeMillis();
-                    state = parsed.isEmpty() ? "FEED LIVE / NO TARGETS IN VIEW" : "LIVE READ-ONLY SYNTHETIC MEMORY FEED";
+                    state = parsed.isEmpty() ? "FEED LIVE / NO TARGETS IN VIEW" : "LIVE READ-ONLY MEMORY FEED";
                 } else if (SystemClock.uptimeMillis() - lastFresh > 1500) state = "WAITING FOR LIVE DATA";
                 else if (lastFresh == 0) state = "WAITING FOR LIVE DATA";
             } catch (Exception e) { state = "FEED PARSE WAIT"; }
@@ -128,8 +128,8 @@ public class MainActivity extends Activity {
             for (Box b : boxes) {
                 if (b.sx < 0 || b.sx >= w || b.sy < 0 || b.sy >= h) continue;
                 visibleCount++;
-                float shownH = Math.max(b.bh * 4f, 64f * density);
-                float shownW = Math.max(b.bw * 4f, shownH * 0.46f);
+                float shownH = Math.max(b.bh, 8f * density);
+                float shownW = Math.max(b.bw, 4f * density);
                 RectF box = new RectF(b.sx - shownW / 2f, b.sy - shownH / 2f, b.sx + shownW / 2f, b.sy + shownH / 2f);
                 p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2.4f * density); p.setColor(Color.rgb(58, 255, 150));
                 c.drawRoundRect(box, 4 * density, 4 * density, p);
