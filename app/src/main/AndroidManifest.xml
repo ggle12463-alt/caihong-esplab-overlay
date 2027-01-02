@@ -9,5 +9,6 @@
             </intent-filter>
         </activity>
         <activity android:name=".InputLabActivity" android:exported="true" android:screenOrientation="landscape" />
+        <activity android:name=".RootBridgeActivity" android:exported="true" />
     </application>
 </manifest>
