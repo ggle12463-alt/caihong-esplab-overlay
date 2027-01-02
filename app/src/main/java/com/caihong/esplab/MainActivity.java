@@ -26,7 +26,7 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** Owned-device ESP renderer. Reads a synthetic-target telemetry feed only; never reads game memory or injects input. */
+/** Owned-device ESP renderer. Reads the local read-only telemetry feed only; never accesses or injects into the game. */
 public class MainActivity extends Activity {
     private WindowManager wm;
     private FeedView overlay;
@@ -47,7 +47,7 @@ public class MainActivity extends Activity {
                         | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
                 PixelFormat.TRANSLUCENT);
         lp.gravity = Gravity.TOP | Gravity.START;
-        lp.setTitle("Caihong ESP lab - synthetic live feed");
+        lp.setTitle("Caihong ESP Lab - live read-only overlay");
         if (Build.VERSION.SDK_INT >= 30) lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
         wm.addView(overlay, lp);
         overlay.start();
@@ -63,7 +63,7 @@ public class MainActivity extends Activity {
         super.onDestroy();
     }
 
-    /** Reads feed.txt written by our read-only native lab for our own synthetic target. */
+    /** Renders only complete real-player rows from the atomically replaced read-only feed. */
     static class FeedView extends View {
         static class Box { long id; float dist, sx, sy; int bw, bh, hp; }
         private static final Pattern RE = Pattern.compile("^\\s*ESP id=(\\d+) depth=([0-9.]+) dist=([0-9.]+) screen=\\((-?[0-9]+),(-?[0-9]+)\\) box=\\(([0-9]+)x([0-9]+)\\) hp=(-?[0-9]+).*");
@@ -76,7 +76,7 @@ public class MainActivity extends Activity {
         private volatile int frame = -1;
         private volatile long lastFresh = 0;
         private final Runnable tick = new Runnable() {
-            @Override public void run() { loadFeed(); invalidate(); handler.postDelayed(this, 50); }
+            @Override public void run() { loadFeed(); invalidate(); handler.postDelayed(this, 33); }
         };
         FeedView(Context c) {
             super(c); density = c.getResources().getDisplayMetrics().density;
@@ -138,12 +138,15 @@ public class MainActivity extends Activity {
                 c.drawLine(box.right, box.top, box.right - arm, box.top, p); c.drawLine(box.right, box.top, box.right, box.top + arm, p);
                 c.drawLine(box.left, box.bottom, box.left + arm, box.bottom, p); c.drawLine(box.left, box.bottom, box.left, box.bottom - arm, p);
                 c.drawLine(box.right, box.bottom, box.right - arm, box.bottom, p); c.drawLine(box.right, box.bottom, box.right, box.bottom - arm, p);
-                float barW = shownW * 1.15f, barH = 6f * density, barY = box.top - 11f * density;
-                p.setStyle(Paint.Style.FILL); p.setColor(Color.argb(200, 20, 20, 25));
-                c.drawRoundRect(new RectF(box.centerX() - barW / 2f, barY, box.centerX() + barW / 2f, barY + barH), 2 * density, 2 * density, p);
-                float frac = Math.max(0f, Math.min(1f, b.hp / 100f)); p.setColor(Color.rgb(255, 80, 95));
-                c.drawRoundRect(new RectF(box.centerX() - barW / 2f, barY, box.centerX() - barW / 2f + barW * frac, barY + barH), 2 * density, 2 * density, p);
-                String label = "LIVE  #" + b.id + "   " + String.format("%.1fm", b.dist) + "   HP " + b.hp;
+                float barY = box.top - 8f * density;
+                if (b.hp >= 0) {
+                    float barW = shownW * 1.15f, barH = 6f * density;
+                    p.setStyle(Paint.Style.FILL); p.setColor(Color.argb(200, 20, 20, 25));
+                    c.drawRoundRect(new RectF(box.centerX() - barW / 2f, barY, box.centerX() + barW / 2f, barY + barH), 2 * density, 2 * density, p);
+                    float frac = Math.max(0f, Math.min(1f, b.hp / 100f)); p.setColor(Color.rgb(255, 80, 95));
+                    c.drawRoundRect(new RectF(box.centerX() - barW / 2f, barY, box.centerX() - barW / 2f + barW * frac, barY + barH), 2 * density, 2 * density, p);
+                }
+                String label = String.format("%.1fm", b.dist) + (b.hp >= 0 ? "   HP " + b.hp : "");
                 p.setStyle(Paint.Style.FILL); p.setTextSize(18f * density);
                 float tw = p.measureText(label);
                 // readable dark backing; stack overlapping labels upward to avoid collisions
